@@ -133,6 +133,7 @@ table.dt td { padding: 8px 7px; border-bottom: 1px solid var(--line); vertical-a
 
 /* ---- sensitivity ---- */
 .sliders { display: grid; gap: 14px; }
+.sliders.sliders3 { grid-template-columns: repeat(3, 1fr); gap: 22px; }
 .slider label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
 .slider label b { font-weight: 600; }
 .slider input[type=range] { width: 100%; accent-color: var(--coral); }
@@ -247,6 +248,7 @@ footer.site .wrap { display: flex; justify-content: space-between; flex-wrap: wr
   .person img, .person .initials { width: 64px; height: 64px; }
   dl.facts { grid-template-columns: 1fr; gap: 1px; }
   .split.facts-row { grid-template-columns: 1fr; }
+  .sliders.sliders3 { grid-template-columns: 1fr; }
   dl.facts2 { gap: 1px; }
   .tblhead input { min-width: 0; width: 100%; }
   .card .stat { padding: 14px 12px; }

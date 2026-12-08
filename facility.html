@@ -39,12 +39,38 @@
 
   <h2 class="sechead" data-i18n="fac_sec_decarb">Decarbonization pathways</h2>
   <div class="insight" style="margin:0 0 16px" id="facIllus">Pathway, cost and energy-mix figures below are illustrative. GARUDA results for each site are not loaded yet.</div>
-  <div id="capBox" style="display:none;margin:0 0 16px">
+  <!-- ASSUMPTIONS: the switch and sliders sit above the results they move -->
+  <div class="card assume" id="assumeCard" style="margin:0 0 16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+      <div>
+        <h2 style="margin:0" data-i18n="as_h">Assumptions</h2>
+        <p class="sub" style="margin:2px 0 0" data-i18n-html="as_p">Change them and every result below updates. <a href="methodology.html#scope">What the results account for</a></p>
+      </div>
+      <button type="button" class="btn ghost" id="slReset" style="display:none" data-i18n="as_reset">Reset to defaults</button>
+    </div>
+  <div id="capBox" style="display:none;margin:0 0 14px">
     <div role="group" aria-labelledby="capLabel" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
       <span id="capLabel" style="font-size:13px;font-weight:600;margin-right:4px" data-i18n="cap_label">Park CO₂</span>
       <button type="button" class="chip on" id="capOff" aria-pressed="true" data-i18n="cap_off">No cap</button>
       <button type="button" class="chip" id="capOn" aria-pressed="false" data-i18n="cap_on">35% cut</button>
     </div>
+  </div>
+
+      <div class="sliders sliders3">
+        <div class="slider">
+          <label><span data-i18n="sl_coal">Coal price</span><b id="slCoalOut">$90/t</b></label>
+          <input type="range" id="slCoal" min="40" max="160" step="5" value="90">
+        </div>
+        <div class="slider">
+          <label><span data-i18n="sl_tariff">Grid tariff</span><b id="slTariffOut">$70/MWh</b></label>
+          <input type="range" id="slTariff" min="40" max="120" step="5" value="70">
+        </div>
+        <div class="slider">
+          <label><span data-i18n="sl_solar">Solar + storage capex</span><b id="slSolarOut">100%</b></label>
+          <input type="range" id="slSolar" min="0.6" max="1.4" step="0.05" value="1.0">
+          <p class="sub" id="slSolarNote" style="font-size:11.5px;margin:4px 0 0"></p>
+        </div>
+        </div>
   </div>
 
   <div class="split">
@@ -60,29 +86,12 @@
     </div>
   </div>
 
-  <!-- SENSITIVITY: headline interactive feature -->
+  <!-- SENSITIVITY: cost of each pathway across the coal-price range -->
   <div class="card" style="margin-top:16px">
-    <h2 data-i18n="fac_sens">Coal-price &amp; grid-tariff sensitivity</h2>
-    <p class="sub" data-i18n="fac_sensp">Drag the sliders — the cheapest pathway updates live</p>
-    <div class="split">
-      <div class="sliders">
-        <div class="slider">
-          <label><span data-i18n="sl_coal">Coal price</span><b id="slCoalOut">$90/t</b></label>
-          <input type="range" id="slCoal" min="40" max="160" step="5" value="90">
-        </div>
-        <div class="slider">
-          <label><span data-i18n="sl_tariff">Grid tariff</span><b id="slTariffOut">$70/MWh</b></label>
-          <input type="range" id="slTariff" min="40" max="120" step="5" value="70">
-        </div>
-        <div class="slider">
-          <label><span data-i18n="sl_solar">Solar + storage capex</span><b id="slSolarOut">100%</b></label>
-          <input type="range" id="slSolar" min="0.6" max="1.4" step="0.05" value="1.0">
-          <p class="sub" id="slSolarNote" style="font-size:11.5px;margin:4px 0 0"></p>
-        </div>
-        <div class="insight" id="insight"></div>
-      </div>
-      <div style="position:relative;height:200px"><canvas id="sensChart" role="img" aria-label="Levelized cost of electricity per pathway, updating with the sliders"></canvas></div>
-    </div>
+    <h2 id="facSens" data-i18n="fac_sens">Coal-price &amp; grid-tariff sensitivity</h2>
+    <p class="sub" id="facSensp" data-i18n="fac_sensp">Drag the sliders — the cheapest pathway updates live</p>
+    <div style="position:relative;height:240px"><canvas id="sensChart" role="img" aria-label="Cost per MWh of each pathway across coal prices, with the chosen coal price marked"></canvas></div>
+    <div class="insight" id="insight"></div>
   </div>
 
   <div class="card" style="margin-top:16px">
