@@ -73,6 +73,7 @@
     <a href="#model" data-i18n="m_model">The optimization model</a>
     <a href="#data" data-i18n="m_data">Data sources</a>
     <a href="#re" data-i18n="m_re">Renewable resource assessment</a>
+    <a href="#scope" data-i18n="m_scope_toc">Grid, resources and land</a>
     <a href="#assume" data-i18n="m_assume">Assumptions &amp; sensitivities</a>
     <a href="#ready" data-i18n="m_ready">Transition readiness</a>
     <a href="#cite" data-i18n="m_cite">Cite this platform</a>
@@ -136,7 +137,7 @@
     <ul>
       <li><b>Decision variables:</b> new-build and retired capacity for generators, storage and transmission lines; plus operations — unit commitment of thermal plants, dispatch, storage charging, non-served energy, line flows, and grid imports.</li>
       <li><b>Constraints:</b> zonal demand balance, transmission-expansion requirements, dispatch min/max limits, time-coupling across periods, storage and thermal unit-commitment rules (min up/down time), and clean-energy constraints from PerPres 112/22 and JETP.</li>
-      <li><b>Objective:</b> minimize total annual system cost — annualized capital and fixed costs of new generation, storage and transmission, plus variable operating costs, thermal start-up costs, grid-connection costs, and penalties for non-served demand.</li>
+      <li><b>Objective:</b> minimize total annual system cost — annualized capital and fixed costs of new generation, storage and transmission, plus variable operating costs, thermal start-up costs, the cost of grid power the parks buy at the tariff, and penalties for non-served demand.</li>
       <li><b>Zonal aggregation:</b> each island system modeled separately (Sumatera 9 zones, Jawa-Bali 7, Kalimantan 5, Sulawesi 6; North Maluku, Maluku, Papua and Nusa Tenggara as single zones).</li>
       <li><b>Time sampling:</b> eight representative weeks of hourly operation selected by k-means clustering, including a peak week for resource adequacy.</li>
     </ul>
@@ -165,6 +166,13 @@
       <li><b>Geothermal:</b> <a href="https://ihfc-iugg.org/products/global-heat-flow-database" target="_blank" rel="noopener">Global Heat Flow Database</a> of the International Heat Flow Commission (IHFC), ordinary-kriging interpolation on a 500 m grid, retaining areas with heat flow ≥ 80 mW/m².</li>
       <li><b>Land-use exclusions:</b> forest and residential areas from the Ministry of Environment &amp; Forestry (KLHK); slope constraints from <a href="https://earthexplorer.usgs.gov" target="_blank" rel="noopener">USGS EarthExplorer</a>.</li>
     </ul>
+    </div>
+  </section>
+
+  <section class="mblock" id="scope">
+    <h2 data-i18n="m_scope">Grid, resources and land: what the results account for</h2>
+    <div data-i18n-html="m_scope_b">
+    <p>Park owners and investors see grid access, renewable resources and land as the main bottlenecks. This is how the results on this platform treat each of them, and what they do not yet cover.</p><div class="tscroll"><table class="dt" style="margin:8px 0"><thead><tr><th></th><th>Taken into account</th><th>Not yet included</th></tr></thead><tbody><tr><td><b>Grid</b></td><td>PLN’s grid in each province, with new grid plants and stronger links between provinces chosen together with the parks’ own investments. Parks pay the grid tariff for every MWh they buy. Each facility page shows the nearest PLN substation (150 kV and above) and a rough cost of a line to it.</td><td>Lines and substations inside a province, spare substation capacity, connection fees and shared expansion costs, step-down substations at the park, power quality, and land and permits for new lines. The model sets no limit on how much grid power a park can draw.</td></tr><tr><td><b>Renewable resources</b></td><td>Hourly solar and wind output at each park from ERA5 reanalysis. Supply must meet the park’s demand in every hour, day and night: solar is backed by batteries, the grid or the park’s coal. Grid renewables follow MEMR’s RUEN potential.</td><td>Measured on-site resource data, and renewable plants already built or under construction at the parks.</td></tr><tr><td><b>Land</b></td><td>Candidate solar and wind sites within 10 km of each park from a land-suitability screening, at 60 MW of solar per km². In this version the parks cannot build geothermal.</td><td>A check of that screening against current land-cover maps, and land acquisition and permitting.</td></tr></tbody></table></div><p>Each pathway is therefore a least-cost plan under these conditions, not a finding that its grid connection or land is available. Those need checking site by site.</p>
     </div>
   </section>
 

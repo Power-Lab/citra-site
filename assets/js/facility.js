@@ -440,6 +440,11 @@
     if (g.emLo === g.emHi) return emText(g.emLo);
     return g.emLo > 0 ? '−' + g.emLo + '–' + g.emHi + '% CO₂' : emText(g.emLo).replace(' CO₂', '') + ' to ' + emText(g.emHi);
   }
+  /* how far an outcome's cost has moved from the page's default settings */
+  function deltaText(d) {
+    var v = Math.abs(d) < 0.05 ? '±$0.0' : (d > 0 ? '+' : '−') + '$' + Math.abs(d).toFixed(1);
+    return '<b style="color:' + (d > 0.05 ? '#c75c45' : d < -0.05 ? '#1b8f66' : 'inherit') + '">' + v + '/MWh</b> ' + t('vs_default');
+  }
   function moneyRange(g) {
     var lo = money(g.min), hi = money(g.max);
     return (lo === hi ? lo : lo + '–' + hi.slice(1)) + '/MWh';
@@ -530,6 +535,44 @@
     el.style.display = '';
   }
 
+  /* the slider settings the page opens at; moving any of them shows each outcome's change from these */
+  var DEFAULTS = wired ? { cp: Math.round(prices.coal * MMBTU_PER_T), gt: prices.tariff, sx: 1 } : null;
+  function moved() { return wired && (state.cp !== DEFAULTS.cp || state.gt !== DEFAULTS.gt || state.sx !== DEFAULTS.sx); }
+
+  /* sensitivity chart (GARUDA sites): each pathway's cost against staying on coal (y = 0) across the
+     coal-price range, at the current tariff, capex and CO2 setting, with the chosen coal price marked.
+     Plotting the difference keeps gaps of a few dollars visible; costs themselves span $30-130/MWh. */
+  var CP_PTS = [];
+  for (var cpx = 30; cpx <= 130; cpx += 5) CP_PTS.push(cpx);
+  var SENS_KEYS = ['bau', 'solar', 'grid', 'hybrid'];
+  function sensData() {
+    var out = { bau: [], solar: [], grid: [], hybrid: [] };
+    CP_PTS.forEach(function (x) {
+      var rows = lcoe({ cp: x, gt: state.gt, sx: state.sx, cap: state.cap });
+      rows.forEach(function (r) { out[r.key].push({ x: x, y: Number((r.val - rows[0].val).toFixed(2)) }); });
+    });
+    return out;
+  }
+  var cpMarker = { id: 'cpMarker', afterDatasetsDraw: function (c) {
+    var a = c.chartArea, x = c.scales.x.getPixelForValue(state.cp), g = c.ctx, right = x > a.right - 60;
+    g.save(); g.strokeStyle = '#202b33'; g.lineWidth = 1; g.setLineDash([4, 4]);
+    g.beginPath(); g.moveTo(x, a.top); g.lineTo(x, a.bottom); g.stroke();
+    g.setLineDash([]); g.fillStyle = '#202b33'; g.font = '600 11px Inter, sans-serif'; g.textAlign = right ? 'right' : 'left';
+    g.fillText('$' + state.cp + '/t', x + (right ? -5 : 5), a.top + 12); g.restore();
+  } };
+  function sensUpdate() {
+    if (!chart || !wired) return;
+    var cv = sensData();
+    chart.data.datasets.forEach(function (d) { d.data = cv[d.key]; d.label = t(d.key === 'bau' || d.key === 'grid' ? 'path_' + d.key + '_s' : 'path_' + d.key); });
+    chart.options.scales.x.title.text = t('sens_x');
+    chart.options.scales.y.title.text = t('sens_y');
+    /* the axis fits the current lines, always showing zero and at least +/- $2 */
+    var ys = [].concat.apply([], SENS_KEYS.map(function (k) { return cv[k].map(function (p) { return p.y; }); }));
+    var lo = Math.min(-2, Math.min.apply(null, ys)), hi = Math.max(2, Math.max.apply(null, ys)), pad = (hi - lo) * 0.1;
+    chart.options.scales.y.min = Math.floor(lo - pad); chart.options.scales.y.max = Math.ceil(hi + pad);
+    chart.update('none');
+  }
+
   var chart;
   function recompute() {
     var rows = lcoe(state);
@@ -538,6 +581,8 @@
 
     if (wired) {
       var groups = outcomes(rows);
+      var def = moved() ? lcoe({ cp: DEFAULTS.cp, gt: DEFAULTS.gt, sx: DEFAULTS.sx, cap: state.cap }) : null;
+      document.getElementById('slReset').style.display = def ? '' : 'none';
       document.getElementById('pathlist').innerHTML =
         '<div class="insight" style="margin:4px 0 12px">' + summary(groups, rows) + '</div>' +
         groups.map(function (g) {
@@ -547,7 +592,8 @@
           return '<div class="pth' + win + '">' +
             '<div class="top"><b>' + g.title + (win ? ' <span class="rec">· ' + t('path_cheapest') + '</span>' : '') + '</b>' +
             '<span style="color:#6b6a78">' + moneyRange(g) + ' · ' + emRange(g) + '</span></div>' +
-            (g.named ? '' : '<div class="sub" style="font-size:11.5px;margin:-2px 0 4px">' + g.names + '</div>') +
+            (g.named && !def ? '' : '<div class="sub" style="font-size:11.5px;margin:-2px 0 4px">' + (g.named ? '' : g.names) +
+              (def ? (g.named ? '' : ' · ') + deltaText(g.rep.val - def.filter(function (r) { return r.key === g.rep.key; })[0].val) : '') + '</div>') +
             '<div class="track"><div class="bar" style="width:' + Math.round(g.rep.val / max * 100) + '%;background:' + g.color + '"></div></div>' +
             (r ? '<div class="sub" style="font-size:11.5px;margin-top:3px">' + buildText(r) + '</div>' : '') +
           '</div>';
@@ -559,12 +605,7 @@
       var shorts = groups.map(function (g) {
         return g.named ? g.members.map(function (m) { return m.short; }).join(' · ') : g.kind === 'regrid' ? t('out_regrid_s') : g.title;
       });
-      if (chart) {
-        chart.data.labels = shorts;
-        chart.data.datasets[0].data = groups.map(function (g) { return Number(g.rep.val.toFixed(1)); });
-        chart.data.datasets[0].backgroundColor = groups.map(function (g) { return cheapest && g.has(cheapest.key) ? g.color : g.color + '59'; });
-        chart.update();
-      }
+      sensUpdate();
       if (mixChart) {
         mixChart.data.labels = shorts;
         mixChart.data.datasets.forEach(function (d) { d.data = groups.map(function (g) { return Math.round(share(g.rep.mix, d.key) * 100); }); });
@@ -617,6 +658,11 @@
   bind('slCoal', 'cp', function (v) { return '$' + v + '/t'; });
   bind('slTariff', 'gt', function (v) { return '$' + v + '/MWh'; });
   bind('slSolar', 'sx', function (v) { return Math.round(v * 100) + '%'; });
+  document.getElementById('slReset').addEventListener('click', function () {
+    [['slCoal', DEFAULTS.cp], ['slTariff', DEFAULTS.gt], ['slSolar', DEFAULTS.sx]].forEach(function (x) {
+      var el = document.getElementById(x[0]); el.value = x[1]; el.dispatchEvent(new Event('input'));
+    });
+  });
 
   /* park CO2 switch: no cap / 35% cut */
   if (capAvail) {
@@ -648,6 +694,8 @@
     document.getElementById('facPathp').textContent = t(wired ? (state.cap ? 'fac_pathp_cap' : 'fac_pathp_res') : 'fac_pathp') +
       (shared ? t('path_shared').replace('{site}', shared) : '');
     document.getElementById('facMix').textContent = t(wired ? 'fac_mix_res' : 'fac_mix');
+    document.getElementById('facSens').textContent = t(wired ? 'fac_sens_res' : 'fac_sens');
+    document.getElementById('facSensp').textContent = t(wired ? 'fac_sensp_res' : 'fac_sensp');
     document.getElementById('facCost').textContent = t(wired ? 'fac_cost_res' : 'fac_cost');
     document.getElementById('facPayer').textContent = t(wired ? 'fac_payer_res' : 'fac_payer');
     document.getElementById('mixNote').textContent = wired ? t(state.cap ? 'mix_note_cap' : 'mix_note_res')
@@ -721,6 +769,29 @@
       });
       yRange = { min: Math.max(0, Math.floor(lo * 0.8 / 10) * 10), max: Math.ceil(hi / 10) * 10 };
     }
+    if (wired) {
+      var cv = sensData();
+      chart = new Chart(document.getElementById('sensChart'), {
+        type: 'line',
+        data: { datasets: SENS_KEYS.map(function (k) {
+          /* grid and hybrid dashed, so where a pathway gives the same result as another both stay visible */
+          return { key: k, label: t(k === 'bau' || k === 'grid' ? 'path_' + k + '_s' : 'path_' + k), data: cv[k],
+            borderColor: PATH_COLOR[k], backgroundColor: PATH_COLOR[k], borderWidth: k === 'bau' ? 1.5 : 2.2, pointRadius: 0, tension: 0,
+            borderDash: k === 'grid' || k === 'hybrid' ? [7, 5] : [] };
+        }) },
+        options: { responsive: true, maintainAspectRatio: false, animation: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: legend, tooltip: { callbacks: {
+            title: function (it) { return '$' + it[0].parsed.x + '/t'; },
+            label: function (c) { var v = c.parsed.y; return c.dataset.label + ': ' + (Math.abs(v) < 0.05 ? '±$0.0' : (v > 0 ? '+$' : '−$') + Math.abs(v).toFixed(1)) + '/MWh'; } } } },
+          scales: { x: { type: 'linear', min: 30, max: 130, title: { display: true, text: t('sens_x') },
+              ticks: { stepSize: 10, font: { size: 11 }, callback: function (v) { return '$' + v; } } },
+            y: { title: { display: true, text: t('sens_y') }, ticks: { font: { size: 11 }, callback: function (v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + '$' + Math.abs(v); } },
+              grid: { color: function (c) { return c.tick.value === 0 ? '#5b6670' : 'rgba(0,0,0,0.06)'; } } } } },
+        plugins: [cpMarker]
+      });
+      sensUpdate();
+    } else
     chart = new Chart(document.getElementById('sensChart'), {
       type: 'bar',
       data: { labels: rows.map(function (r) { return r.short; }),
