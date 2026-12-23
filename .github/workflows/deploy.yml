@@ -1,0 +1,38 @@
+name: Deploy to Cloudflare Pages
+
+# Every push to main updates https://citra-pwrlab.pages.dev. A push to any other branch
+# gets its own preview address, https://<branch>.citra-pwrlab.pages.dev.
+# Needs the repository secrets CLOUDFLARE_API_TOKEN (permission: Account, Cloudflare Pages, Edit)
+# and CLOUDFLARE_ACCOUNT_ID.
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: github.repository == 'Power-Lab/citra-site'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Collect the site files
+        run: |
+          mkdir _site
+          cp -r *.html LICENSE assets data _site/
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BRANCH: ${{ github.ref_name }}
+        run: npx --yes wrangler@4 pages deploy _site --project-name citra-pwrlab --branch "$BRANCH"
