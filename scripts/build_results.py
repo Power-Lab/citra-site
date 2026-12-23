@@ -51,7 +51,7 @@ PROVINCES = {
 PROVINCE_ALIASES = {'bankga_belitung': 'bangka_belitung'}
 # Pathways whose corridors the region page shows.
 CORRIDOR_SCENARIOS = ['grid', 'gridcaptive']
-TECH = {'coal_captive': 'coal', 'solar': 'solar', 'wind': 'wind', 'geothermal': 'geo', 'battery': 'bat'}
+TECH = {'coal_captive': 'coal', 'solar': 'solar', 'wind': 'wind', 'geothermal': 'geo', 'hydropower': 'hydro', 'battery': 'bat'}
 # The gap at the gate can print as 0.0100000x; allow for float noise.
 GATE_SLACK = 1e-6
 # Park grid import price (US$/MWh) and the highimportprice multiplier, as in the model's preflight.jl.
@@ -93,6 +93,15 @@ CAP_SUFFIX = '_cap35_eb'
 # theirs are the plain variant's runs. Set to '' to show the runs that allow park geothermal.
 NOGEO_SUFFIX = '_nogeo'
 NOGEO_SCENARIOS = ['captive', 'gridcaptive']
+# Islands whose inputs add the non-coal plants operating or under way at the parks (data/park_power.csv:
+# Mentarang hydro at KIPI, solar and batteries at IMIP and IPIP) as existing capacity in every pathway,
+# business as usual included: input folders end EXRE_SUFFIX (after any NOGEO_SUFFIX).
+EXRE_SUFFIX = '_exre'
+EXRE_ISLANDS = {'sulawesi', 'kalimantan'}
+
+
+def exre(isl):
+    return EXRE_SUFFIX if isl in EXRE_ISLANDS else ''
 CAP_SCENARIOS = ['captive', 'grid', 'gridcaptive']
 ANCHOR_SCENARIOS = ['base', 'grid', 'captive', 'gridcaptive']
 MMBTU_PER_T = 16.67
@@ -257,6 +266,13 @@ def park_costs(folder, isl_inputs, run, parks, ann_e, ann_h, import_price, cpric
     units = {int(r['R_ID']): r for r in rows(os.path.join(isl_inputs, 'ip_generators.csv'))}
     fuels = {r['Fuel']: r for r in rows(os.path.join(isl_inputs, 'fuels_data.csv'))}
     parts = run['costParts']
+    # Plants already built or under way at the parks (rows named *_existing_*, see data/park_power.csv)
+    # are fixed capacity in the model, which charges them no investment. They are charged the same
+    # annualised investment as new build of their technology, so park costs include their capital.
+    # The hydropower row carries none in the inputs: it takes the lowest new-build hydropower cost
+    # in the island's grid inputs.
+    hydro_inv = min([num(g['Inv_Cost_per_MWyr']) for g in rows(os.path.join(isl_inputs, 'generators.csv'))
+                     if g.get('technology') == 'hydropower' and num(g['New_Build']) == 1] or [0.0])
     fixed, var, mmbtu, mmbtu_heat, start_w, bat_mw, solar_inv, solar_mw, firm_mw, bat_inv = (defaultdict(float) for _ in range(10))
     for r in rows(os.path.join(folder, 'ip_generator_results.csv')):
         u = units[int(r['ID'])]
@@ -264,6 +280,9 @@ def park_costs(folder, isl_inputs, run, parks, ann_e, ann_h, import_price, cpric
         # Their Start_MW / Change_in_MW are relative to a nominal size, not to existing capacity.
         p, mw = int(r['Industrial_Park']), num(r['Total_MW'])
         new = mw if num(u['New_Build']) == 1 else 0.0
+        if num(u['New_Build']) != 1 and '_existing_' in u['Resource']:
+            inv = num(u['Inv_Cost_per_MWyr']) or (hydro_inv if tech_of(u) == 'hydropower' else 0.0)
+            fixed[p] += inv * mw + num(u.get('Inv_Cost_per_MWhyr')) * num(u.get('Existing_Cap_MWh'))
         if tech_of(u) == 'battery':
             fixed[p] += num(u['Fixed_OM_Cost_per_MWyr']) * mw  # in the model's park generation cost
             bat_mw[p] += new
@@ -429,7 +448,7 @@ def main():
             continue
         # Demand and prices come from the baseline variant's inputs when they exist: its demand is the
         # one the runs solved (Jawa-Bali parks 12, 18 and 19 are scaled there; see build notes).
-        isl_in = os.path.join(a.inputs, '%s_%s' % (isl, BASELINE_VARIANT))
+        isl_in = os.path.join(a.inputs, '%s_%s%s' % (isl, BASELINE_VARIANT, exre(isl)))
         if not (a.anchor_tag and os.path.isdir(isl_in)):
             isl_in = os.path.join(a.inputs, isl)
         dem_e = park_demand(os.path.join(isl_in, 'ip_demand.csv'))
@@ -509,10 +528,12 @@ def main():
             # the pathways without a CO2 cap, then the clean pathways under the 35% cut (CAP_SUFFIX)
             modes = [(sc, False) for sc in ANCHOR_SCENARIOS] + ([(sc, True) for sc in CAP_SCENARIOS] if tag and var else [])
             for scen, cap in modes:
-                sname, vin = name, os.path.join(a.inputs, name)
+                sname = name
                 if var and scen in NOGEO_SCENARIOS:
                     sname = name + NOGEO_SUFFIX
-                    vin = os.path.join(a.inputs, sname)
+                if var:
+                    sname += exre(isl)
+                vin = os.path.join(a.inputs, sname)
                 folder = os.path.join(a.results, '%s_%s_%s_reference%s%s' % (scen, sname, a.year, tag, CAP_SUFFIX if cap else ''))
                 if not os.path.exists(os.path.join(folder, 'run_info.json')):
                     continue
@@ -643,12 +664,14 @@ def main():
     lines = {}
     for isl in ISLANDS:
         tag = '__' + a.anchor_tag if a.anchor_tag else ''
-        base = '%s_%s' % (isl, BASELINE_VARIANT) if tag and os.path.isdir(os.path.join(a.inputs, '%s_%s' % (isl, BASELINE_VARIANT))) else isl
-        if not os.path.exists(os.path.join(a.inputs, base, 'network.csv')):
+        var = '%s_%s' % (isl, BASELINE_VARIANT)
+        base = var if tag and os.path.isdir(os.path.join(a.inputs, var)) else isl
+        x = exre(isl) if base == var else ''
+        if not os.path.exists(os.path.join(a.inputs, base + x, 'network.csv')):
             continue
-        cor = corridors(os.path.join(a.inputs, base), {
+        cor = corridors(os.path.join(a.inputs, base + x), {
             scen: os.path.join(a.results, '%s_%s_%s_reference%s' % (
-                scen, base + (NOGEO_SUFFIX if tag and scen in NOGEO_SCENARIOS else ''), a.year, tag)) for scen in CORRIDOR_SCENARIOS})
+                scen, base + (NOGEO_SUFFIX if tag and scen in NOGEO_SCENARIOS else '') + x, a.year, tag)) for scen in CORRIDOR_SCENARIOS})
         if cor:
             lines[isl] = cor
             for c in cor:

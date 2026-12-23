@@ -62,8 +62,8 @@
       return '<tr><td>' + esc(c.a) + ' ↔ ' + esc(c.b) + '</td>' +
         '<td style="text-align:right">' + Math.round(c.mw).toLocaleString() + '</td><td>' + up + '</td></tr>';
     }).join('');
-    document.querySelectorAll('.txleg').forEach(function (el, i) {  /* the upgrade key only once runs are in */
-      el.style.display = corridors.length && (i === 0 || ran) ? '' : 'none';
+    document.querySelectorAll('.txleg').forEach(function (el, i) {  /* the upgrade key only where a corridor is upgraded */
+      el.style.display = corridors.length && (i === 0 || corridors.some(upgraded)) ? '' : 'none';
     });
 
     var shown = Math.min(MAX_BARS, sites.filter(function (f) { return f.op > 0; }).length);

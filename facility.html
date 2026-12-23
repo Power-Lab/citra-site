@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Facility analysis · CITRA</title>
+<meta name="description" content="Modeled 2035 decarbonization pathways, costs and emissions for a captive coal site in Indonesia.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CITRA">
+<meta property="og:title" content="Facility analysis · CITRA">
+<meta property="og:description" content="Modeled 2035 decarbonization pathways, costs and emissions for a captive coal site in Indonesia.">
+<meta name="twitter:card" content="summary">
 <link rel="icon" type="image/svg+xml" href="assets/img/logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,6 +45,7 @@
 
   <h2 class="sechead" data-i18n="fac_sec_decarb">Decarbonization pathways</h2>
   <div class="insight" style="margin:0 0 16px" id="facIllus">Pathway, cost and energy-mix figures below are illustrative. GARUDA results for each site are not loaded yet.</div>
+  <div class="insight" style="margin:0 0 16px;display:none" id="facCaveat"></div>
   <!-- ASSUMPTIONS: the switch and sliders sit above the results they move -->
   <div class="card assume" id="assumeCard" style="margin:0 0 16px">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
@@ -89,7 +96,7 @@
   <!-- SENSITIVITY: cost of each pathway across the coal-price range -->
   <div class="card" style="margin-top:16px">
     <h2 id="facSens" data-i18n="fac_sens">Coal-price &amp; grid-tariff sensitivity</h2>
-    <p class="sub" id="facSensp" data-i18n="fac_sensp">Drag the sliders — the cheapest pathway updates live</p>
+    <p class="sub" id="facSensp" data-i18n="fac_sensp">Results update with the sliders above.</p>
     <div style="position:relative;height:240px"><canvas id="sensChart" role="img" aria-label="Cost per MWh of each pathway across coal prices, with the chosen coal price marked"></canvas></div>
     <div class="insight" id="insight"></div>
   </div>
@@ -117,6 +124,16 @@
     <h3 class="h3" style="margin-top:20px" data-i18n="fac_timeline">Captive coal capacity by start year</h3>
     <div id="tlBox" style="position:relative;height:190px"><canvas id="tlChart" role="img" aria-label="Stacked bar chart of captive coal capacity by start year and status"></canvas></div>
     <p class="sub" id="tlNone" style="display:none;margin:0"></p>
+  </div>
+
+  <div class="card" id="ppCard" style="margin-top:16px;display:none">
+    <h2 data-i18n="fac_pp">Other power plants at this site</h2>
+    <p class="sub" data-i18n="fac_ppp">Non-coal plants at or for this site, from public sources.</p>
+    <div class="tscroll"><table class="dt">
+      <thead><tr><th data-i18n="th_plant">Plant</th><th data-i18n="th_tech">Technology</th><th style="text-align:right" data-i18n="th_ppcap">Capacity</th><th data-i18n="th_status">Status</th><th style="text-align:right" data-i18n="th_year">Year</th><th data-i18n="th_src">Source</th></tr></thead>
+      <tbody id="ppBody"></tbody>
+    </table></div>
+    <p class="insight" id="ppNote" style="margin-top:12px"></p>
   </div>
 
   <div class="card" style="margin-top:16px">
@@ -154,6 +171,7 @@
 <script src="assets/js/data.js"></script>
 <script src="assets/js/results.js"></script>
 <script src="assets/js/substations.js"></script>
+<script src="assets/js/park-power.js"></script>
 <script src="assets/js/i18n.js"></script>
 <script src="assets/js/facility.js"></script>
 <script>window.initLang();</script>

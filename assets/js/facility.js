@@ -21,6 +21,16 @@
   function pill(st) { return '<span class="st st-' + bucket(st) + '">' + esc(statusLabel(st)) + '</span>'; }
   var OWNERSHIP = { POE: 'own_poe', SOE: 'own_soe', Mixed: 'own_mixed', Public: 'own_public' };
 
+  /* non-coal plants with a public source (data/park_power.csv). The key fact summarises them;
+     without any, it falls back to Earthwise's one-line summary. */
+  var PP = (window.PARK_POWER || {})[fac.id] || [];
+  function ppFact() {
+    if (!PP.length) return esc((det && det.otherPower) || '—');
+    var techs = [];
+    PP.forEach(function (p) { var k = t('pp_' + p.tech); if (techs.indexOf(k) < 0) techs.push(k); });
+    return esc(techs.join(', ')) + '<br><a href="#ppCard">' + t('pp_see') + ' →</a>';
+  }
+
   /* header + site profile (real data) */
   var showAllUnits = false;
   function renderProfile() {
@@ -53,7 +63,7 @@
           Math.round(det.finance.reduce(function (s, f) { return s + (f.usd || 0); }, 0)).toLocaleString() + 'm'
         : t('fin_none_short')) +
         '<br><a href="financing.html?id=' + encodeURIComponent(fac.id) + '">' + t('k_findetail') + ' →</a>'],
-      ['k_other', esc(det.otherPower || '—')],
+      ['k_other', ppFact()],
       SUB ? ['k_substation', subText()] : null,
       SUB && (SUB.ruptl.length || SUB.ruptlNoInfo) ? ['k_ruptl', ruptlText()] : null,
       ['k_aka', det.aliases.length ? esc(det.aliases.slice(0, 6).join(' · ')) + (det.aliases.length > 6 ? ' …' : '') : '—']
@@ -82,6 +92,21 @@
     var more = document.getElementById('unitMore');
     more.style.display = units.length > LIMIT ? '' : 'none';
     more.textContent = showAllUnits ? t('show_less') : t('show_all') + ' (' + units.length + ')';
+
+    /* other (non-coal) power plants, each with its source */
+    document.getElementById('ppCard').style.display = PP.length ? '' : 'none';
+    var nMod = PP.filter(function (p) { return p.modeled; }).length;
+    document.getElementById('ppBody').innerHTML = PP.map(function (p) {
+      var unit = /^solar/.test(p.tech) && p.tech !== 'solar_wind' ? ' MWp' : ' MW';
+      var cap = p.mw ? Number(p.mw).toLocaleString() + unit + (p.mwh ? ' · ' + esc(p.mwh) + ' MWh' : '') : '—';
+      return '<tr><td>' + esc(p.project) + (p.modeled && nMod < PP.length ? ' *' : '') +
+        (p.note ? '<br><span class="mut">' + esc(p.note) + '</span>' : '') + '</td>' +
+        '<td>' + t('pp_' + p.tech) + '</td><td style="text-align:right;white-space:nowrap">' + cap + '</td>' +
+        '<td>' + t('pp_st_' + p.status) + '</td><td style="text-align:right">' + esc(p.year || '—') + '</td>' +
+        '<td><a href="' + esc(p.source_url) + '" target="_blank" rel="noopener">' + esc(p.source_name) + '</a></td></tr>';
+    }).join('');
+    document.getElementById('ppNote').textContent =
+      t(!nMod ? 'pp_note_none' : nMod === PP.length ? 'pp_note_all' : 'pp_note_some');
 
     /* linked industrial projects */
     document.getElementById('projCard').style.display = det.projects.length ? '' : 'none';
@@ -392,7 +417,7 @@
   }
 
   /* share of park electricity from one source; 're' is solar, wind and geothermal together */
-  var RE = ['solar', 'wind', 'geo'];
+  var RE = ['solar', 'wind', 'geo', 'hydro'];
   function share(mix, key) {
     return key === 're' ? RE.reduce(function (sum, k) { return sum + (mix[k] || 0); }, 0) : mix[key] || 0;
   }
@@ -424,7 +449,9 @@
       g.kind = g.has('bau') ? 'coal'
         : keys.every(function (k) { return k === 'grid'; }) ? 'grid'
           : g.has('solar') || !hyb || share(hyb.mix, 'grid') < 0.01 ? 're' : 'regrid';
-      g.title = t('out_' + g.kind);
+      /* where the inputs include plants already at the site (renewables in business as usual),
+         the coal outcome is named for its pathway rather than for coal */
+      g.title = t(g.kind === 'coal' && PP.some(function (p) { return p.modeled; }) ? 'path_bau' : 'out_' + g.kind);
       /* colour by what happens, not by whichever pathway is cheapest within the outcome */
       g.color = { coal: PATH_COLOR.bau, re: PATH_COLOR.solar, grid: PATH_COLOR.grid, regrid: PATH_COLOR.hybrid }[g.kind];
       g.names = g.members.map(function (m) { return m.name; }).join(', ');
@@ -452,28 +479,19 @@
 
   /* the sentence above the outcomes: how many different results the pathways come to, which is
      cheapest against staying on coal, why pathways coincide, and where clean options pull ahead */
+  /* why pathways share an outcome row (the rows themselves show which is cheapest and by how much) */
   function summary(groups, rows) {
-    var bau = rows[0], coal = groups.filter(function (g) { return g.has('bau'); })[0];
-    var s = t(state.cap ? 'sum_lead_cap' : 'sum_lead').replace('{p}', state.cp).replace('{g}', state.gt);
-    if (groups.length === 1) {
-      s += t('sum_one');
-    } else {
-      var best = groups.filter(function (g) { return g !== coal; }).sort(function (a, b) { return a.min - b.min; })[0];
-      var d = best.min - bau.val, o = best.title;
-      s += t('sum_n').replace('{n}', groups.length) +
-        (d < -bau.val * TIE ? t('sum_win').replace('{o}', o).replace('{d}', (-d).toFixed(1))
-          : d > bau.val * TIE ? t('sum_coal').replace('{o}', o).replace('{d}', d.toFixed(1))
-            : t('sum_tie').replace('{o}', o));
-    }
-    if (coal.has('grid')) s += t('sum_gridcoal').replace('{grid}', t('path_grid_s'));
+    var coal = groups.filter(function (g) { return g.has('bau'); })[0], s = [];
+    if (groups.length === 1) s.push(t('sum_one'));
+    else if (coal.has('grid')) s.push(t('sum_gridcoal').replace('{grid}', t('path_grid_s')));
     var re = groups.filter(function (g) { return g.has('solar') && g.has('hybrid'); })[0];
     var hy = rows.filter(function (r) { return r.key === 'hybrid'; })[0];
-    if (re && re !== coal && share(hy.mix, 'grid') < 0.02) s += t('sum_hyb').replace('{h}', t('path_hybrid')).replace('{s}', t('path_solar'));
+    if (re && re !== coal && share(hy.mix, 'grid') < 0.02) s.push(t('sum_hyb').replace('{h}', t('path_hybrid')).replace('{s}', t('path_solar')));
     if (!beatsCoal(rows)) {
       var cx = coalCrossover();
-      if (cx) s += t('sum_x').replace('{x}', cx.x);
+      if (cx) s.push(t('sum_x').replace('{x}', cx.x));
     }
-    return s;
+    return s.join(t('lede_sp'));
   }
 
   /* the plain-language summary under the title: what the site is, how far it is from PLN's grid,
@@ -584,7 +602,7 @@
       var def = moved() ? lcoe({ cp: DEFAULTS.cp, gt: DEFAULTS.gt, sx: DEFAULTS.sx, cap: state.cap }) : null;
       document.getElementById('slReset').style.display = def ? '' : 'none';
       document.getElementById('pathlist').innerHTML =
-        '<div class="insight" style="margin:4px 0 12px">' + summary(groups, rows) + '</div>' +
+        (function (x) { return x ? '<div class="insight" style="margin:4px 0 12px">' + x + '</div>' : ''; })(summary(groups, rows)) +
         groups.map(function (g) {
           var win = cheapest && g.has(cheapest.key) ? ' win' : '';
           var builds = g.kind !== 'coal' && (g.has('solar') || g.has('hybrid'));
@@ -686,6 +704,10 @@
     var illus = document.getElementById('facIllus');
     illus.style.display = wired ? 'none' : '';
     illus.textContent = t('fac_illus');
+    /* site-specific assumptions the results depend on */
+    var CAVEAT = { kipi: 'cav_kipi' }, cav = document.getElementById('facCaveat'), ck = wired && CAVEAT[fac.id];
+    cav.style.display = ck ? '' : 'none';
+    if (ck) cav.textContent = t(ck);
     /* co-located sites that share a model node show that node's combined result */
     var shared = wired && site.shared ? site.shared.map(function (id) {
       var f = window.FAC.find(function (x) { return x.id === id; });

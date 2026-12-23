@@ -23,7 +23,7 @@ California San Diego.
 - **Ownership and financing**: who owns each site's coal units, up to the ultimate owner, and
   the disclosed loans behind them.
 - **Regional grid maps**: sites, PLN substations and the transmission corridors between
-  provinces, marked where the model needs more capacity.
+  provinces, with their existing capacity.
 - **Methodology**: how the results are produced, the data sources, and how to cite CITRA.
 
 ## Data sources

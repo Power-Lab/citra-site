@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Methodology · CITRA</title>
+<meta name="description" content="Methods, data sources, assumptions and limits of the GARUDA results on CITRA.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CITRA">
+<meta property="og:title" content="Methodology · CITRA">
+<meta property="og:description" content="Methods, data sources, assumptions and limits of the GARUDA results on CITRA.">
+<meta name="twitter:card" content="summary">
 <link rel="icon" type="image/svg+xml" href="assets/img/logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -64,7 +70,7 @@
 <main class="wrap section">
   <div class="kick" data-i18n="nav_method">Methodology</div>
   <h1 style="font-size:26px" data-i18n="m_h1">How the analysis works</h1>
-  <p class="lead" data-i18n="m_lead">Each pathway, cost and readiness rating on this platform comes from GARUDA, a generation &amp; transmission capacity-expansion model that co-optimizes industrial facility investments alongside the PLN grid. This page summarizes that method, drawn from the November 2025 report.</p>
+  <p class="lead" data-i18n="m_lead">Each pathway and cost on this platform comes from GARUDA, a capacity-expansion model that plans industrial-park and PLN grid investments together. This page summarizes the method of the November 2025 report.</p>
 
   <div class="toc">
     <a href="#obj" data-i18n="m_obj">Research objective</a>
@@ -74,10 +80,10 @@
     <a href="#data" data-i18n="m_data">Data sources</a>
     <a href="#re" data-i18n="m_re">Renewable resource assessment</a>
     <a href="#scope" data-i18n="m_scope_toc">Grid, resources and land</a>
-    <a href="#assume" data-i18n="m_assume">Assumptions &amp; sensitivities</a>
-    <a href="#ready" data-i18n="m_ready">Transition readiness</a>
+    <a href="#assume" data-i18n="m_assume">Key assumptions &amp; sensitivities</a>
+    <a href="#ready" data-i18n="m_ready">Defining transition readiness</a>
     <a href="#cite" data-i18n="m_cite">Cite this platform</a>
-    <a href="#licence" data-i18n="m_lic">Licence</a>
+    <a href="#licence" data-i18n="m_lic">License</a>
   </div>
 
   <section class="mblock" id="obj">
@@ -119,24 +125,24 @@
   <section class="mblock" id="path">
     <h2 data-i18n="m_path">Decarbonization pathways</h2>
     <div data-i18n-html="m_path_b">
-    <p>Results combine two factors: the <b>decarbonization option</b> available to a facility, and the <b>clean-energy target</b> applied. The pathways shown on facility pages map to the report's modeled scenarios:</p>
+    <p>Facility pages compare four pathways, taken from the report's scenarios:</p>
     <ul>
-      <li><b>Business as usual</b> — facility stays off-grid and continues operating its coal generators.</li>
-      <li><b>On-site renewables (Captive)</b> — facility builds new captive renewables (solar, wind, battery) but does not connect to the grid. In this version of the results the parks cannot build geothermal; the grid&#8217;s geothermal plants are included.</li>
-      <li><b>Grid connection (Grid)</b> — facility connects to the PLN grid and draws on the existing/expanded grid fleet.</li>
-      <li><b>Hybrid (GridCaptive)</b> — facility connects to the grid <i>and</i> builds new captive renewables, while keeping existing captive coal. This is the report's lowest-cost decarbonization scenario.</li>
+      <li><b>Business as usual</b>: the facility stays off-grid and keeps running its coal generators.</li>
+      <li><b>On-site renewables (Captive)</b>: the facility builds solar, wind and batteries but does not connect to the grid. In this version the parks cannot build geothermal.</li>
+      <li><b>Grid connection (Grid)</b>: the facility connects to the PLN grid and buys power from it.</li>
+      <li><b>Hybrid (GridCaptive)</b>: the facility connects to the grid <i>and</i> builds renewables, keeping its captive coal.</li>
     </ul>
-    <p>Clean-energy targets layered on top: <b>JETP</b> targets cap grid CO₂ and set a minimum grid renewable share; <b>PerPres 112/2022 (35%R)</b> applies a 35% emissions-reduction requirement to the captive facilities themselves. A switch on each facility page shows the three clean pathways under this 35% cut. As in GARUDA, the cut applies to all industrial parks on an island together, at 65% of their business-as-usual CO₂, so a single park can cut more or less than 35%. Business as usual has no cap.</p>
+    <p>A switch on each facility page applies the <b>PerPres 112/2022</b> 35% emissions cut to the three clean pathways. As in GARUDA, the cut applies to all parks on an island together (65% of their business-as-usual CO₂), so one park can cut more or less than 35%. The grid itself has no CO₂ or renewable-share target in these results.</p>
     </div>
   </section>
 
   <section class="mblock" id="model">
     <h2 data-i18n="m_model">The optimization model</h2>
     <div data-i18n-html="m_model_b">
-    <p><b>GARUDA</b> (Grid And Renewable Utilization &amp; Deployment Analysis) is a generation- and transmission-capacity-expansion <b>mixed-integer linear program (MILP)</b> built in Julia/JuMP, solved with Gurobi on the San Diego Supercomputer Center's Triton cluster.</p>
+    <p><b>GARUDA</b> (Grid And Renewable Utilization &amp; Deployment Analysis) is a generation- and transmission-capacity-expansion <b>mixed-integer linear program (MILP)</b> built in Julia/JuMP and solved with Gurobi. The results on this platform use its linear relaxation, in which the on/off decisions of thermal units can take fractional values.</p>
     <ul>
       <li><b>Decision variables:</b> new-build and retired capacity for generators, storage and transmission lines; plus operations — unit commitment of thermal plants, dispatch, storage charging, non-served energy, line flows, and grid imports.</li>
-      <li><b>Constraints:</b> zonal demand balance, transmission-expansion requirements, dispatch min/max limits, time-coupling across periods, storage and thermal unit-commitment rules (min up/down time), and clean-energy constraints from PerPres 112/22 and JETP.</li>
+      <li><b>Constraints:</b> zonal demand balance, transmission-expansion requirements, dispatch min/max limits, time-coupling across periods, storage and thermal unit-commitment rules (min up/down time), and the optional 35% park CO₂ cut (PerPres 112/2022).</li>
       <li><b>Objective:</b> minimize total annual system cost — annualized capital and fixed costs of new generation, storage and transmission, plus variable operating costs, thermal start-up costs, the cost of grid power the parks buy at the tariff, and penalties for non-served demand.</li>
       <li><b>Zonal aggregation:</b> each island system modeled separately (Sumatera 9 zones, Jawa-Bali 7, Kalimantan 5, Sulawesi 6; North Maluku, Maluku, Papua and Nusa Tenggara as single zones).</li>
       <li><b>Time sampling:</b> eight representative weeks of hourly operation selected by k-means clustering, including a peak week for resource adequacy.</li>
@@ -172,7 +178,7 @@
   <section class="mblock" id="scope">
     <h2 data-i18n="m_scope">Grid, resources and land: what the results account for</h2>
     <div data-i18n-html="m_scope_b">
-    <p>Park owners and investors see grid access, renewable resources and land as the main bottlenecks. This is how the results on this platform treat each of them, and what they do not yet cover.</p><div class="tscroll"><table class="dt" style="margin:8px 0"><thead><tr><th></th><th>Taken into account</th><th>Not yet included</th></tr></thead><tbody><tr><td><b>Grid</b></td><td>PLN’s grid in each province, with new grid plants and stronger links between provinces chosen together with the parks’ own investments. Parks pay the grid tariff for every MWh they buy. Each facility page shows the nearest PLN substation (150 kV and above) and a rough cost of a line to it.</td><td>Lines and substations inside a province, spare substation capacity, connection fees and shared expansion costs, step-down substations at the park, power quality, and land and permits for new lines. The model sets no limit on how much grid power a park can draw.</td></tr><tr><td><b>Renewable resources</b></td><td>Hourly solar and wind output at each park from ERA5 reanalysis. Supply must meet the park’s demand in every hour, day and night: solar is backed by batteries, the grid or the park’s coal. Grid renewables follow MEMR’s RUEN potential.</td><td>Measured on-site resource data, and renewable plants already built or under construction at the parks.</td></tr><tr><td><b>Land</b></td><td>Candidate solar and wind sites within 10 km of each park from a land-suitability screening, at 60 MW of solar per km². In this version the parks cannot build geothermal.</td><td>A check of that screening against current land-cover maps, and land acquisition and permitting.</td></tr></tbody></table></div><p>Each pathway is therefore a least-cost plan under these conditions, not a finding that its grid connection or land is available. Those need checking site by site.</p>
+    <p>Park owners and investors see grid access, renewable resources and land as the main bottlenecks. This is how the results on this platform treat each of them, and what they do not yet cover.</p><div class="tscroll"><table class="dt" style="margin:8px 0"><thead><tr><th></th><th>Taken into account</th><th>Not yet included</th></tr></thead><tbody><tr><td><b>Grid</b></td><td>PLN’s grid in each province, with new grid plants and links between provinces chosen together with the parks’ own investments. Parks pay the grid tariff for every MWh they buy. Each facility page shows the nearest PLN substation (150 kV and above) and a rough cost of a line to it.</td><td>Lines and substations inside a province, spare substation capacity, connection fees and shared expansion costs, step-down substations at the park, power quality, and land and permits for new lines. The model sets no limit on how much grid power a park can draw.</td></tr><tr><td><b>Renewable resources</b></td><td>Hourly solar and wind output at each park from ERA5 reanalysis. Supply must meet the park’s demand in every hour, day and night: solar is backed by batteries, the grid or the park’s coal. Grid renewables follow MEMR’s RUEN potential. Solar, battery and hydropower plants built, under construction or financed for IMIP, IPIP and KIPI enter as existing capacity in 2035, with the same annualized investment cost as new plants of their type.</td><td>Measured on-site resource data, and the other non-coal plants listed on facility pages.</td></tr><tr><td><b>Land</b></td><td>Candidate solar and wind sites within 10 km of each park from a land-suitability screening, at 60 MW of solar per km². In this version the parks cannot build geothermal.</td><td>A check of that screening against current land-cover maps, and land acquisition and permitting.</td></tr></tbody></table></div><p>Each pathway is therefore a least-cost plan under these conditions, not a finding that its grid connection or land is available. Those need checking site by site.</p>
     </div>
   </section>
 
@@ -180,24 +186,22 @@
     <h2 data-i18n="m_assume">Key assumptions &amp; sensitivities</h2>
     <div data-i18n-html="m_assume_b">
     <ul>
-      <li><b>Horizon:</b> investment and operations optimized to 2035.</li>
-      <li><b>Coal price:</b> a low-price sensitivity at <b>$70/ton</b> reflects the Domestic Market Obligation (DMO) cap.</li>
-      <li><b>Grid import price:</b> a high-import-price sensitivity adds <b>+21%</b> to the grid import cost.</li>
-      <li><b>Industrial production growth:</b> 3–5% annually.</li>
+      <li><b>Horizon:</b> investment and operations optimized for 2035.</li>
+      <li><b>Coal price and grid tariff:</b> set with the sliders on each facility page (defaults $70/t and $59/MWh). Both strongly shift the least-cost mix.</li>
+      <li><b>Industrial production growth:</b> 3–5% a year.</li>
     </ul>
-    <p>Results are highly sensitive to grid electricity tariffs and coal prices — both shift the share of renewables in the optimal mix. The sliders on each facility page let you explore this directly.</p>
     </div>
   </section>
 
   <section class="mblock" id="ready">
     <h2 data-i18n="m_ready">Defining transition readiness</h2>
     <div data-i18n-html="m_ready_b">
-    <p>The High / Medium / Low readiness rating will summarize how favorable a facility's conditions are for a near-term shift away from captive coal; it will appear on the map once the criteria are set. <span style="color:var(--coral);font-weight:600">[Working definition — criteria to be finalized]</span> Candidate factors, drawn from GARUDA's inputs:</p>
+    <p>A High / Medium / Low readiness rating is planned for the map. Candidate factors, from GARUDA's inputs:</p>
     <ul>
-      <li>Quality and sufficiency of local renewable resources within the 10 km buffer (solar, wind, geothermal).</li>
-      <li>Feasibility and cost of grid connection (distance to the PLN network and required upgrades).</li>
-      <li>Scale of the facility's load and remaining life of existing captive coal units.</li>
-      <li>Cost gap between the lowest-cost clean pathway and business-as-usual at current coal/tariff assumptions.</li>
+      <li>Renewable resources within 10 km of the facility.</li>
+      <li>Distance to the PLN grid and the upgrades a connection would need.</li>
+      <li>Size of the facility's load and remaining life of its coal units.</li>
+      <li>Cost gap between the cheapest clean pathway and business as usual.</li>
     </ul>
     </div>
   </section>
@@ -214,7 +218,7 @@
   </section>
 
   <section class="mblock" id="licence">
-    <h2 data-i18n="m_lic">Licence</h2>
+    <h2 data-i18n="m_lic">License</h2>
     <div data-i18n-html="m_lic_b">
     <p>The platform's results, figures and data files are available under the <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution 4.0 International License (CC BY 4.0)</a>, unless otherwise noted. You may copy, redistribute and adapt them for any purpose, including commercial use, as long as you credit the Power Transformation Lab and the platform, using the citation above.</p>
     <p>Third-party data keep their own terms. PLN substation locations are © OpenStreetMap contributors and available under the <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">Open Database License (ODbL)</a>. Site, ownership and financing records come from the <a href="https://earthwise.institute" target="_blank" rel="noopener">Earthwise Institute</a> and should be credited to it.</p>
