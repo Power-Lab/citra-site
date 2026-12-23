@@ -31,6 +31,27 @@
     return esc(techs.join(', ')) + '<br><a href="#ppCard">' + t('pp_see') + ' →</a>';
   }
 
+  /* open land within 10 km of the site and the solar it could hold (window.SOLAR_LAND,
+     scripts/build_solar_js.py); GARUDA itself does not apply this limit */
+  var LAND = (window.SOLAR_LAND || {})[fac.id];
+  function roomText() {  /* two significant figures: the land figure is no better than that */
+    var mw = LAND.room;
+    return mw >= 1000 ? (mw / 1000).toFixed(1) + ' GW' : (mw >= 100 ? Math.round(mw / 10) * 10 : Math.round(mw)) + ' MW';
+  }
+  /* share of the park's modelled electricity demand that solar on all of that land would generate */
+  function landShare() { return LAND.twh > 0 && LAND.cf ? LAND.room * LAND.cf * 8760 / (LAND.twh * 1e6) : null; }
+  /* how many times the open land a solar build needs; 0 when it fits (within 5%) */
+  function landTimes(mw) { return LAND && mw > LAND.room * 1.05 ? (LAND.room >= 10 ? mw / LAND.room : Infinity) : 0; }
+  function timesText(x, key) {
+    return x === Infinity ? t(key + '_none') : t(key).replace('{n}', x >= 10 ? Math.round(x) : x.toFixed(1));
+  }
+  function landFact() {
+    var s = landShare();
+    return (LAND.room < 10 ? t('k_land_none') : t('k_land_room').replace('{v}', roomText())) +
+      (s != null && LAND.room >= 10 ? ' <span class="mut">· ' + (s >= 1 ? t('k_land_all') : t('k_land_share').replace('{p}', Math.round(s * 100))) + '</span>' : '') +
+      '<br><a href="#landCard">' + t('k_land_see') + ' →</a>';
+  }
+
   /* header + site profile (real data) */
   var showAllUnits = false;
   function renderProfile() {
@@ -64,6 +85,7 @@
         : t('fin_none_short')) +
         '<br><a href="financing.html?id=' + encodeURIComponent(fac.id) + '">' + t('k_findetail') + ' →</a>'],
       ['k_other', ppFact()],
+      LAND ? ['k_land', landFact()] : null,
       SUB ? ['k_substation', subText()] : null,
       SUB && (SUB.ruptl.length || SUB.ruptlNoInfo) ? ['k_ruptl', ruptlText()] : null,
       ['k_aka', det.aliases.length ? esc(det.aliases.slice(0, 6).join(' · ')) + (det.aliases.length > 6 ? ' …' : '') : '—']
@@ -131,7 +153,7 @@
     var rate = window.SUBSTATIONS.costPerKm;
     return esc(SUB.name || '—') + ' <span class="mut">· ' + SUB.kv + ' kV</span><br>' + where +
       (SUB.costM != null && SUB.km >= 1 ? '<br><span class="mut">' + t('sub_cost')
-        .replace('{c}', SUB.costM < 10 ? SUB.costM.toFixed(1) : Math.round(SUB.costM)).replace('{r}', rate) + '</span>' : '');
+        .replace('{c}', SUB.costM < 10 ? SUB.costM.toFixed(1) : Math.round(SUB.costM)).replace('{r}', rate) + ' ' + t('sub_caveat') + '</span>' : '');
   }
   function ruptlText() {
     if (!SUB.ruptl.length) return '<span class="mut">' + t('ruptl_noinfo') + '</span>';
@@ -489,7 +511,8 @@
     if (re && re !== coal && share(hy.mix, 'grid') < 0.02) s.push(t('sum_hyb').replace('{h}', t('path_hybrid')).replace('{s}', t('path_solar')));
     if (!beatsCoal(rows)) {
       var cx = coalCrossover();
-      if (cx) s.push(t('sum_x').replace('{x}', cx.x));
+      if (tieAlt(rows)) s.push(t('sum_tie') + (cx ? t('lede_sp') + t('sum_tie_x').replace('{x}', cx.x) : ''));
+      else if (cx) s.push(t('sum_x').replace('{x}', cx.x));
     }
     return s.join(t('lede_sp'));
   }
@@ -501,6 +524,19 @@
     return mw >= 1000 ? (mw / 1000).toFixed(1) + ' GW' : Math.round(mw).toLocaleString() + ' MW';
   }
   function pctText(x) { return x < 1 ? x.toFixed(1) : Math.round(x); }
+  /* the clean outcome that costs less than business as usual by no more than TIE, if there is one */
+  function tieAlt(rows) {
+    var alt = bestAlt(rows);
+    if (beatsCoal(rows) || alt.val >= rows[0].val) return null;
+    var g = outcomes(rows).filter(function (x) { return x.has(alt.key); })[0];
+    return g.has('bau') ? null : g;
+  }
+  /* a note after an outcome named in the summary whose solar needs more than the open land nearby */
+  function landLede(g) {
+    var m = g && g.kind !== 'coal' && g.kind !== 'grid' && g.members.filter(function (x) { return x.key === 'solar' || x.key === 'hybrid'; })[0];
+    var n = m ? landTimes(m.solarMW) : 0;
+    return n ? t('lede_sp') + timesText(n, 'lede_land').replace('{o}', g.title) : '';
+  }
   function lede() {
     var el = document.getElementById('facLede');
     if (!wired) { el.style.display = 'none'; return; }
@@ -523,13 +559,17 @@
     } else {
       var x = null;
       for (var c = cp + 1; c <= 300 && !x; c++) if (beatsCoal(lcoe({ cp: c, gt: gt, sx: 1, cap: false }))) x = c;
-      s += x ? t('lede_coal_until').replace('{x}', x) : t('lede_coal');
+      /* a pathway cheaper by less than TIE is a tie, not a win for business as usual */
+      var tie = tieAlt(rows);
+      if (tie) s += t('lede_tie').replace('{o}', tie.title) + (x ? t('lede_tie_x').replace('{x}', x) : '') + t('lede_dot');
+      else s += x ? t('lede_coal_until').replace('{x}', x) : t('lede_coal');
     }
+    s += landLede(alt ? outcomes(rows).filter(function (x) { return x.has(alt.key); })[0] : tieAlt(rows));
     if (capAvail) {
       var cut = lcoe({ cp: cp, gt: gt, sx: 1, cap: true }), best = bestAlt(cut), d = best.val - cut[0].val;
       var gc = outcomes(cut).filter(function (x) { return x.has(best.key); })[0];
       s += t('lede_sp') + (d > 0 ? t('lede_cut_more') : t('lede_cut_less')).replace('{d}', Math.abs(d).toFixed(1))
-        .replace('{pct}', pctText(Math.abs(d) / cut[0].val * 100)).replace('{o}', gc.title);
+        .replace('{pct}', pctText(Math.abs(d) / cut[0].val * 100)).replace('{o}', gc.title) + landLede(gc);
     }
     el.innerHTML = s;
     el.style.display = '';
@@ -551,6 +591,23 @@
     }
     el.innerHTML = s;
     el.style.display = '';
+  }
+
+  /* land for solar: the open land, what it could supply, and what the on-site pathway builds at these settings */
+  function landCard(rows) {
+    document.getElementById('landCard').style.display = LAND ? '' : 'none';
+    if (!LAND) return;
+    var r = rows.filter(function (x) { return x.key === 'solar'; })[0], s = landShare(), over = landTimes(r.solarMW);
+    var tiles = [
+      [LAND.open.toFixed(LAND.open < 100 ? 1 : 0) + ' km²', t('land_open') + (LAND.room >= 10 ? ' · ' + t('land_room').replace('{v}', roomText()) : '')],
+      s == null ? null : [s >= 1 ? '100%+' : Math.round(s * 100) + '%', t('land_share')],
+      LAND.cf ? [power(r.solarMW), t(state.cap ? 'land_build_cap' : 'land_build'), over] : null
+    ].filter(Boolean);
+    document.getElementById('landStats').innerHTML = tiles.map(function (x) {
+      return '<div class="stat"><b' + (x[2] ? ' style="color:#c75c45"' : '') + '>' + x[0] + '</b><small>' + x[1] + '</small></div>';
+    }).join('');
+    document.getElementById('landTake').innerHTML = over ? timesText(over, 'land_take_over')
+      : !LAND.cf ? t('land_take_nosolar') : r.solarMW >= 1 ? t('land_take_fits') : t('land_take_nobuild');
   }
 
   /* the slider settings the page opens at; moving any of them shows each outcome's change from these */
@@ -613,11 +670,13 @@
             (g.named && !def ? '' : '<div class="sub" style="font-size:11.5px;margin:-2px 0 4px">' + (g.named ? '' : g.names) +
               (def ? (g.named ? '' : ' · ') + deltaText(g.rep.val - def.filter(function (r) { return r.key === g.rep.key; })[0].val) : '') + '</div>') +
             '<div class="track"><div class="bar" style="width:' + Math.round(g.rep.val / max * 100) + '%;background:' + g.color + '"></div></div>' +
-            (r ? '<div class="sub" style="font-size:11.5px;margin-top:3px">' + buildText(r) + '</div>' : '') +
+            (r ? '<div class="sub" style="font-size:11.5px;margin-top:3px">' + buildText(r) +
+              (landTimes(r.solarMW) ? '<span class="landwarn">' + timesText(landTimes(r.solarMW), 'land_over') + '</span>' : '') + '</div>' : '') +
           '</div>';
         }).join('');
       /* the summary above the outcomes replaces the note under the sliders */
       document.getElementById('insight').style.display = 'none';
+      document.getElementById('slCoalNote').innerHTML = t('sl_coal_note');
       document.getElementById('slSolarNote').textContent = t('sl_solar_note').replace('{s}', G.capex.solar)
         .replace('{bp}', G.capex.batPower).replace('{be}', G.capex.batEnergy).replace('{w}', G.capex.wacc);
       var shorts = groups.map(function (g) {
@@ -630,6 +689,7 @@
         mixChart.update();
       }
       costTake(groups, cheapest);
+      landCard(rows);
       if (costChart) {
         costChart.data.labels = shorts;
         costChart.data.datasets.forEach(function (d) { d.data = groups.map(function (g) { return Number((g.rep.parts[d.key] / g.rep.mwh).toFixed(1)); }); });
