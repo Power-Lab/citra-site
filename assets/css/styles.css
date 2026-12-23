@@ -140,9 +140,6 @@ table.dt td { padding: 8px 7px; border-bottom: 1px solid var(--line); vertical-a
 .insight { font-size: 13px; background: #fff7f1; border: 1px solid #f3d9c8; color: #8a3c1c; border-radius: 8px; padding: 10px 12px; margin-top: 12px; }
 
 /* ---- about ---- */
-.partners { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
-.pcard { border: 1px solid var(--line); border-radius: 9px; padding: 12px; font-size: 12.5px; color: var(--mut); }
-.pcard b { font-size: 13px; font-weight: 600; color: var(--ink); display: block; margin-bottom: 1px; }
 
 /* ---- homepage site table ---- */
 .mapwrap .legend { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: #fff; }
@@ -202,7 +199,7 @@ table.dt tr.off td { color: var(--mut); }
 footer.site { border-top: 1px solid var(--line); background: #fff; margin-top: 44px; }
 footer.site .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-top: 18px; padding-bottom: 18px; font-size: 12px; color: var(--mut); }
 
-/* ---- stakeholder homepage ---- */
+/* ---- homepage ---- */
 .home { background: #fff; }
 .home-hero { min-height: 560px; display: flex; align-items: center; background: #29363c; color: #e5ece9; position: relative; border-bottom: 1px solid #39474d; }
 .home-hero-inner { width: 100%; min-width: 0; padding-top: 84px; padding-bottom: 92px; position: relative; z-index: 1; }
@@ -219,13 +216,6 @@ footer.site .wrap { display: flex; justify-content: space-between; flex-wrap: wr
 .home-explorer { padding-top: 92px; }
 .section-heading { font-size: clamp(30px, 4vw, 48px); line-height: 1.08; letter-spacing: -.035em; max-width: 800px; margin: 14px 0 16px; }
 .explore-lead { margin-bottom: 36px; max-width: 700px; }
-.stakeholder-section { padding: 110px 0 52px; }
-.stakeholder-grid { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); margin-top: 40px; }
-.stakeholder-grid article { padding: 30px 34px 16px 0; border-right: 1px solid var(--line); margin-right: 34px; }
-.stakeholder-grid article:last-child { border-right: 0; margin-right: 0; }
-.stake-num { color: var(--clean); font-size: 12px; }
-.stakeholder-grid h3 { font-size: 20px; margin: 18px 0 10px; letter-spacing: -.02em; }
-.stakeholder-grid p { color: var(--mut); font-size: 14px; line-height: 1.7; margin: 0; }
 .reveal-ready { opacity: 0; transform: translateY(18px); }
 .reveal-visible { opacity: 1; transform: translateY(0); transition: opacity .65s ease, transform .65s ease; }
 
@@ -235,7 +225,7 @@ footer.site .wrap { display: flex; justify-content: space-between; flex-wrap: wr
 :lang(zh-Hans) h1 { line-height: 1.25; }
 :lang(zh-Hans) .home-hero h1 { line-height: 1.2; letter-spacing: .01em; text-wrap: balance; }
 :lang(zh-Hans) .section-heading { line-height: 1.3; }
-:lang(zh-Hans) .lead, :lang(zh-Hans) .stakeholder-grid p { line-height: 1.8; }
+:lang(zh-Hans) .lead { line-height: 1.8; }
 
 @media (prefers-reduced-motion: reduce) {
   .reveal-ready, .reveal-visible { opacity: 1; transform: none; transition: none; }
@@ -243,7 +233,7 @@ footer.site .wrap { display: flex; justify-content: space-between; flex-wrap: wr
 
 @media (max-width: 760px) {
   .stats { grid-template-columns: 1fr 1fr; }
-  .grid2, .grid3, .split, .partners { grid-template-columns: 1fr; }
+  .grid2, .grid3, .split { grid-template-columns: 1fr; }
   .people { grid-template-columns: 1fr; }
   .person img, .person .initials { width: 64px; height: 64px; }
   dl.facts { grid-template-columns: 1fr; gap: 1px; }
@@ -266,6 +256,4 @@ footer.site .wrap { display: flex; justify-content: space-between; flex-wrap: wr
   .home-hero-inner { padding-top: 72px; padding-bottom: 76px; }
   .home-hero h1 { font-size: clamp(30px, 9vw, 46px); overflow-wrap: break-word; }
   .home-explorer { padding-top: 64px; }
-  .stakeholder-grid { grid-template-columns: 1fr; }
-  .stakeholder-grid article { border-right: 0; border-bottom: 1px solid var(--line); margin-right: 0; padding-right: 0; }
-}
+    }
