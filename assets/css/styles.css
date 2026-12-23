@@ -64,6 +64,8 @@ h2 { font-size: 18px; font-weight: 650; letter-spacing: -.25px; margin: 0 0 4px;
 .sub  { font-size: 13px; color: var(--mut); margin: 0 0 14px; }
 .section { padding-top: 54px; padding-bottom: 34px; }
 .card { border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; background: #fff; box-shadow: 0 1px 2px rgba(32,43,51,.035); }
+.stats.stats3 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.landwarn { display: block; margin-top: 2px; color: #a8452f; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .split { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; align-items: start; }
